@@ -1,0 +1,63 @@
+spring:
+  application:
+    name: spring-service-blueprint
+  threads:
+    virtual:
+      enabled: false
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/blueprint}
+    username: ${DB_USER:blueprint}
+    password: ${DB_PASSWORD:blueprint}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:20}
+      connection-timeout: 2000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 200ms
+  cache:
+    type: redis
+    cache-names: items        # declared up front so cache metrics are registered at startup
+    redis:
+      enable-statistics: true
+      time-to-live: 60s
+      key-prefix: "blueprint:cache:"
+
+server:
+  shutdown: graceful
+  tomcat:
+    threads:
+      max: 200
+
+app:
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    requests-per-minute: ${RATE_LIMIT_PER_MINUTE:120}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: always
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+    tags:
+      application: ${spring.application.name}
+
+logging:
+  pattern:
+    level: "%5p [%X{requestId:-}]"
