@@ -55,14 +55,14 @@ jobs:
       - name: Run k6
         run: |
           mkdir -p loadtest/results
-          docker run --rm --network host -v "$PWD/loadtest:/scripts" \
+          docker run --rm --network host --user "$(id -u):$(id -g)" -v "$PWD/loadtest:/scripts" \
             -e BASE_URL=http://localhost:8080 -e TARGET_RPS=300 \
             grafana/k6 run --summary-export=/scripts/results/summary.json /scripts/items.js
       - name: Write summary to the job page
         if: always()
         run: |
           f=loadtest/results/summary.json
-          [ -f "$f" ] || exit 0
+          [ -f "$f" ] || { echo "::warning title=k6 results::no summary file was written"; exit 0; }
           {
             echo "### k6 results (shared GitHub runner, 1 app container: 2 CPU / 1 GB)"
             echo "| metric | value |"
