@@ -33,7 +33,7 @@ jobs:
           for f in target/surefire-reports/*.txt; do
             if grep -qE "FAILURE|ERROR" "$f"; then
               # One annotation per failing test class: the first lines carry the exception and root cause.
-              msg=$(grep -E "<<<|Exception|Caused by|expected|Expected" "$f" | head -15 | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"}{print}')
+              msg=$( { grep -m3 -E "<<<" "$f"; grep -E "^Caused by|expected|Expected" "$f" | tail -4 | cut -c1-600; } | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"}{print}')
               echo "::error title=$(basename "$f" .txt)::${msg}"
             fi
           done

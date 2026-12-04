@@ -4,6 +4,7 @@ import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.RedisScript;
@@ -42,6 +43,7 @@ public class RedisRateLimiter {
 	private final Clock clock;
 	private final Counter failOpen;
 
+	@Autowired // two constructors: tell Spring which one to use (the other one lets tests pin the clock)
 	public RedisRateLimiter(StringRedisTemplate redis, RateLimitProperties properties, MeterRegistry meters) {
 		this(redis, properties, meters, Clock.systemUTC());
 	}
