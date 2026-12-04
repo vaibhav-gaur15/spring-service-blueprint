@@ -18,16 +18,27 @@ jobs:
     name: Build and test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
           cache: maven
       # Unit, web-slice and Testcontainers integration tests (the runner has Docker, so nothing is skipped).
       - run: ./mvnw -B verify
+      - name: Report failing tests as annotations
+        if: failure()
+        run: |
+          shopt -s nullglob
+          for f in target/surefire-reports/*.txt; do
+            if grep -qE "FAILURE|ERROR" "$f"; then
+              # One annotation per failing test class: the first lines carry the exception and root cause.
+              msg=$(grep -E "<<<|Exception|Caused by|expected|Expected" "$f" | head -15 | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"}{print}')
+              echo "::error title=$(basename "$f" .txt)::${msg}"
+            fi
+          done
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: test-reports
           path: target/surefire-reports/
@@ -38,7 +49,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Start the stack
         run: docker compose up -d --build --wait app
       - name: Run k6
@@ -63,7 +74,7 @@ jobs:
                    "| failed requests | \(.metrics.http_req_failed.value * 100 | .*100|round/100) % |"' "$f"
           } >> "$GITHUB_STEP_SUMMARY"
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: k6-summary
           path: loadtest/results/
