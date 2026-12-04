@@ -73,11 +73,15 @@ flowchart LR
 Load test: `loadtest/items.js` sends 70% single reads, 10% list reads and 20% writes, at a target arrival rate of 300 req/s
 (an open model, so a slow server can't hide latency by receiving fewer requests).
 
-| Setup | Throughput | p50 | p95 | p99 | Errors |
-|---|---|---|---|---|---|
-| 1 app container (2 CPU / 1 GB), GitHub runner | _from CI_ | _from CI_ | _from CI_ | _from CI_ | _from CI_ |
+| Setup | Load | Requests | p50 | p95 | p99 | Errors |
+|---|---|---|---|---|---|---|
+| 1 app container (2 CPU / 1 GB), GitHub-hosted runner, CI run on 2026-12-04 | held at 300 req/s for 1 min (242 req/s averaged over the whole run, including ramp-up and ramp-down) | 24,499 | 0.54 ms | 1.98 ms | 3.41 ms | 0% |
 
-Thresholds that fail the run: error rate < 1%, read p95 < 100 ms, write p95 < 200 ms.
+By request type: read p95 **1.73 ms** (mostly served from the Redis cache), write p95 **2.24 ms** (Postgres insert).
+
+What these numbers do and don't show: at 300 req/s the service is far from its limit. Latency stays in single-digit
+milliseconds, so this is a baseline, not a maximum. k6 runs on the same machine as the app, so there is no network
+latency in these numbers. Every CI run re-measures and fails if the error rate reaches 1%, read p95 reaches 100 ms, or write p95 reaches 200 ms.
 
 ## Run it
 
